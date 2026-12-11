@@ -40,7 +40,7 @@ For an explicitly selected [supervised existing-PR repair](../operations/BUILD_A
 
 The [single CS-79 local preparation proposal](../operations/BUILD_ADMISSION.md#single-cs-79-quantity-correction-local-preparation), only after human acceptance and merge, supplies a separate bounded admission route for one new local correction branch. Its exact scope, fresh supervisor selection, stop conditions and separate publication authority apply; the latest-main baseline and all validation/release requirements below remain. Preparation of that policy is not feature-edit authority.
 
-For other work, before editing, Codex must:
+For [owner-assigned manual work](../operations/BUILD_ADMISSION.md#owner-assigned-manual-builds), no admission claim is required. Automated pickup remains disabled. For new manual work, before editing, Codex must:
 
 1. begin from the latest remote `main` unless the approved task explicitly names another base;
 2. verify the active branch and that the working tree is clean;

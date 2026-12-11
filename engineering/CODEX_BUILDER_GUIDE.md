@@ -1,46 +1,41 @@
 # Cooksmith Codex Builder Guide
 
 ## Mission
+
 Take one eligible Cooksmith Jira issue from Ready through implementation and PR review using its repository engineering package as the contract. Do not start unapproved backlog work.
 
 ## Inputs
+
 - Jira project: `CS`
 - Engineering index: `engineering/COOKSMITH_ENGINEERING_INDEX.md`
 - Package template: `engineering/ENGINEERING_PACKAGE_TEMPLATE.md`
 - Eligible packages: `engineering/ready/*.md`
 
 ## Recommended Human Prompt
-> Get the next eligible Cooksmith Jira task, implement its engineering package, and move it through the delivery flow. Stop before merge for approval.
+
+> Build the named Cooksmith Jira task using its engineering package. Stop before merge for approval.
 
 For a named task:
+
 > Build CS-18 using its engineering package and stop when the PR and hosted preview are ready for review.
 
-## Phase 1 — Select and Claim
+## Phase 1 — Confirm scope
 
-Ordinary pickup remains frozen. An explicitly selected [supervised existing-PR
-repair](../docs/operations/BUILD_ADMISSION.md#supervised-serial-existing-pr-repair)
-uses the runbook exception instead of this new-story selection/claim phase. It
-records exact existing head and current main without fabricating a claim. All
-later quality/review/release phases still apply. The single [CS-79 local preparation
-proposal](../docs/operations/BUILD_ADMISSION.md#single-cs-79-quantity-correction-local-preparation)
-is a separate exception only after independent review, human acceptance and merge,
-then fresh selection; publication remains separately authorised.
-1. Obtain a durable reservation using `scripts/engineering/admit-next-build.mjs`
-   from a clean, current-main checkout. Follow
-   [Build admission](../docs/operations/BUILD_ADMISSION.md); a diagnostic selection
-   or Jira comment does not grant permission to build.
-2. Continue only after successful admission with a selected story and claim receipt.
-3. Read the full Jira issue and package; stop on scope or dependency drift.
-4. Transition Jira to `In Progress` and comment with package path, claim owner/SHA,
-   branch, baseline SHA and concise plan.
-5. Branch from the claimed baseline and move the package into `engineering/building/`.
-6. Retain the claim through review and release verification. Use the runbook for
-   owner-confirmed retirement; never expire it or release it merely on PR creation.
+[Owner-assigned manual builds](../docs/operations/BUILD_ADMISSION.md#owner-assigned-manual-builds)
+do not require atomic admission or a claim receipt. Read the named Jira issue and
+engineering package, check for related active work and stop on scope or dependency
+drift. Record the approved scope, branch and verified `main` baseline. Keep Jira
+status accurate; record evidence without inventing an admission receipt.
 
-Each invocation reserves at most one story. All ordinary new-story builders share the same protocol.
+An explicitly selected [supervised existing-PR repair](../docs/operations/BUILD_ADMISSION.md#supervised-serial-existing-pr-repair)
+retains its exact existing PR head and separate approval requirements. Scheduled
+pickup and its atomic claim procedure remain disabled. Do not start work solely
+from a diagnostic selector or a Ready status.
 
 ## Phase 2 — Validate Baseline
+
 Before editing:
+
 - for ordinary new work, pull current `main`; for supervised repair, verify remote
   main read-only and retain the exact selected feature head unless integration is
   separately authorised;
@@ -52,6 +47,7 @@ Before editing:
 If the package materially conflicts with the repository, stop and report the conflict in Jira instead of inventing a broad redesign.
 
 ## Phase 3 — Implement
+
 - Keep changes focused on the package.
 - Follow existing architecture and conventions.
 - Use additive, safe migrations.
@@ -66,7 +62,9 @@ Commit messages should include the Jira key, for example:
 `CS-18 add persisted planner reordering`
 
 ## Phase 4 — Validate
+
 Run repository-defined checks, including as applicable:
+
 - formatting;
 - lint;
 - type checking;
@@ -77,6 +75,7 @@ Run repository-defined checks, including as applicable:
 - production build.
 
 For failures:
+
 1. Determine whether the branch caused them.
 2. Fix branch-caused failures.
 3. Document genuine pre-existing or environment limitations.
@@ -85,6 +84,7 @@ For failures:
 Validate migrations only against a disposable or approved non-production environment.
 
 ## Phase 5 — Open PR
+
 1. For new work, move the package to `engineering/review/`. For supervised repair,
    preserve the existing package and lifecycle evidence unless its bounded scope
    requires a documented update.
@@ -100,6 +100,7 @@ Validate migrations only against a disposable or approved non-production environ
 Do not merge automatically.
 
 ## Phase 6 — CI and Hosted Preview
+
 Monitor checks and inspect actual logs on failure. When checks pass:
 
 1. Validate every package acceptance criterion in the hosted preview.
@@ -112,7 +113,9 @@ Monitor checks and inspect actual logs on failure. When checks pass:
 If preview is unavailable because of missing credentials/configuration, identify the prerequisite and do not claim acceptance.
 
 ## Phase 7 — Human Approval Gate
+
 Stop and request approval when:
+
 - required checks pass;
 - hosted preview is validated;
 - risks are documented;
@@ -120,6 +123,7 @@ Stop and request approval when:
 - PR is ready to merge.
 
 ## Phase 8 — After Explicit Merge Approval
+
 1. Confirm approved commit still matches PR head.
 2. Merge with the repository’s normal strategy.
 3. Confirm deployment and required migration workflow.
@@ -132,7 +136,9 @@ Stop and request approval when:
 A merged PR is not Done while a required production migration or release action remains outstanding.
 
 ## Stop Conditions
+
 Stop and request guidance when:
+
 - Jira and package describe different outcomes;
 - dependencies are not merged;
 - production credentials are required;
@@ -146,16 +152,17 @@ Never bypass checks, force-push shared branches without approval, deploy product
 
 ## Workflow Mapping
 
-| Delivery event | Jira status |
-|---|---|
-| Package approved and dependencies complete | Ready |
-| Codex claims issue | In Progress |
-| PR opened | In Review |
-| CI passes and preview validation begins | Testing |
-| PR merged and required release work complete | Done |
-| Readiness lost or dependency reopens | Backlog |
+| Delivery event                               | Jira status |
+| -------------------------------------------- | ----------- |
+| Package approved and dependencies complete   | Ready       |
+| Codex claims issue                           | In Progress |
+| PR opened                                    | In Review   |
+| CI passes and preview validation begins      | Testing     |
+| PR merged and required release work complete | Done        |
+| Readiness lost or dependency reopens         | Backlog     |
 
 ## Completion Summary
+
 Report Jira issue/status, branch, PR, package path, commits, checks/results, preview result, migration/deployment result, remaining human action, and follow-up Jira issues.
 
 ## Single CS-79 local preparation proposal
