@@ -338,7 +338,8 @@ function DietaryStep({ onFinished }: { onFinished(): void }) {
   return (
     <form className="onboarding-form" onSubmit={(event) => void submit(event)}>
       <Intro title="Keep every meal suitable">
-        Allergies are treated as hard exclusions, not suggestions.
+        Automatic suggestions exclude recorded ingredient matches and skip recipes we can’t check
+        for allergies. Always check labels and cross-contact yourself.
       </Intro>
       <ChoiceGroup
         legend="Dietary preferences"

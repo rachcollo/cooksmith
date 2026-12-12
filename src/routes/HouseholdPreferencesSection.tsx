@@ -129,8 +129,9 @@ export function HouseholdPreferencesSection({ householdId }: { householdId: stri
         <fieldset className="preference-group preference-safety">
           <legend>Must never include</legend>
           <p>
-            Allergies, intolerances and dietary requirements are safety constraints. Cooksmith will
-            never knowingly include them in future recommendations.
+            Automatic meal suggestions exclude recorded ingredient matches and skip unchecked
+            recipes when allergies or intolerances are listed. Cooksmith can’t verify labels or
+            cross-contact.
           </p>
           <TextField
             label="Household dietary requirements"

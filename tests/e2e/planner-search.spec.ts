@@ -51,3 +51,33 @@ test('planner search and deliberate manual meals work at 320px by keyboard', asy
   await page.getByRole('button', { name: 'Remove Takeaway', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Takeaway', exact: true })).toHaveCount(0)
 })
+
+for (const width of [320, 1280]) {
+  test(`allergy warning comes before manual save at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/tests/e2e/fixtures/planner.html?allergy=milk')
+    await page.getByRole('button', { name: 'Plan my week' }).click()
+    const generated = page.getByRole('dialog', { name: 'Plan my week' })
+    await expect(generated.getByText(/ingredient filter excludes/)).toBeVisible()
+    await expect(generated.getByRole('button', { name: 'Apply plan' })).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Add dinner', exact: true }).first().click()
+    const search = page.getByRole('combobox', { name: 'Dinner' })
+    await search.fill('lent')
+    await page.getByRole('option', { name: /Lentil soup/ }).click()
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    const save = page.getByRole('button', { name: 'Save dinner', exact: true })
+    const refused = page.waitForEvent('dialog').then(async (warning) => {
+      const message = warning.message()
+      await warning.dismiss()
+      return message
+    })
+    await save.click()
+    expect(await refused).toMatch(/Ingredient warning:.*Milk/)
+    await expect(save).toBeVisible()
+    const accepted = page.waitForEvent('dialog').then((warning) => warning.accept())
+    await save.click()
+    await accepted
+    await expect(page.getByRole('button', { name: 'Lentil soup', exact: true })).toBeVisible()
+  })
+}

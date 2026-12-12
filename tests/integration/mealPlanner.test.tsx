@@ -1,3 +1,4 @@
+import { EMPTY_HOUSEHOLD_PREFERENCE_PROFILE } from '../../src/domain/households/preferences'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -94,6 +95,72 @@ describe('weekly dinner planner', () => {
       expect.objectContaining({ mealDate: testFriday }),
     )
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('does not save an automatically chosen recipe when a new household allergy is added during review', async () => {
+    const base = (await defaultRecipeRepository.list(householdId))[0]!
+    const recipe = {
+      ...base,
+      ingredientRows: [
+        {
+          name: 'cream',
+          originalLineText: '100 ml cream',
+          id: 'synthetic-cream',
+          quantity: '100',
+          unit: 'ml',
+          preparation: null,
+          parserVersion: 'test',
+          derivationStatus: 'derived',
+          position: 1,
+        },
+      ],
+    }
+    const create = vi.fn()
+    const createFromPlan = vi.fn()
+    let milkAllergyAdded = false
+    renderApp(
+      '/plan',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { listWeek: async () => [], create, update: vi.fn(), remove: vi.fn() },
+      undefined,
+      { ...defaultRecipeRepository, list: async () => [recipe] },
+      {
+        list: async () => [],
+        create: vi.fn(),
+        createFromPlan,
+        update: vi.fn(),
+        setCompleted: vi.fn(),
+        remove: vi.fn(),
+      },
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      {
+        load: async () => ({
+          ...EMPTY_HOUSEHOLD_PREFERENCE_PROFILE,
+          people: milkAllergyAdded
+            ? [{ displayName: 'Synthetic', allergies: ['Milk'], intolerances: [] }]
+            : [],
+        }),
+        save: async (_household, profile) => profile,
+      },
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Plan my week' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Plan my week' })
+    expect(await within(dialog).findByDisplayValue(recipe.name)).toBeVisible()
+    milkAllergyAdded = true
+    await user.click(within(dialog).getByRole('button', { name: 'Apply plan' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      /food preferences have changed/,
+    )
+    expect(create).not.toHaveBeenCalled()
+    expect(createFromPlan).not.toHaveBeenCalled()
   })
 
   it('searches repeat recipes, replaces one proposal and reorders proposals by keyboard', async () => {

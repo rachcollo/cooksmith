@@ -3,6 +3,7 @@ import {
   defaultPlannedMealRepository,
   defaultRecipeRepository,
   defaultShoppingRepository,
+  completedOnboardingRepository,
 } from '../../renderApp'
 import type { PlannedMeal, PlannedMealInput } from '../../../src/domain/meal-plans/types'
 import '@fontsource/cormorant-garamond/latin-500.css'
@@ -10,11 +11,36 @@ import '@fontsource/space-grotesk/latin-400.css'
 import '@fontsource/space-grotesk/latin-500.css'
 import '@fontsource/space-grotesk/latin-700.css'
 import '../../../src/styles/global.css'
+const allergyFixture = new URLSearchParams(location.search).get('allergy') === 'milk'
+const onboarding = {
+  ...completedOnboardingRepository,
+  load: async (userId: string) => ({
+    ...(await completedOnboardingRepository.load(userId)),
+    dietary: { allergies: allergyFixture ? ['Milk'] : [], requirements: [] },
+  }),
+}
 const recipes = {
   ...defaultRecipeRepository,
   list: async (householdId: string) =>
     (await defaultRecipeRepository.list(householdId)).map((r) => ({
       ...r,
+      ...(allergyFixture
+        ? {
+            ingredientRows: [
+              {
+                id: 'synthetic-cream',
+                name: 'cream',
+                originalLineText: '100 ml cream',
+                quantity: '100',
+                unit: 'ml',
+                preparation: null,
+                parserVersion: 'test',
+                derivationStatus: 'derived',
+                position: 1,
+              },
+            ],
+          }
+        : {}),
       id: '30000000-0000-4000-8000-000000000001',
     })),
 }
@@ -42,7 +68,7 @@ renderApp(
   '/plan',
   undefined,
   undefined,
-  undefined,
+  onboarding,
   undefined,
   undefined,
   {

@@ -1,3 +1,9 @@
+import { usePlanningFoodRules } from '../../app/households/usePlanningFoodRules'
+import {
+  checkRecipeFood,
+  recipeFoodWarning,
+  type PlanningFoodRules,
+} from '../../domain/meal-plans/planningFoodRules'
 import {
   useRef,
   useState,
@@ -34,6 +40,7 @@ interface GenerationState {
   phase: Phase
   plan: WeekPlanProposal | null
   recipes: Recipe[]
+  rules: PlanningFoodRules | null
   replace: boolean
   weekStart: string
 }
@@ -66,6 +73,7 @@ export function WeekPlanGenerator({
   onApplied?: () => void | Promise<void>
   targetWeek: string
 }) {
+  const loadRules = usePlanningFoodRules()
   const plannedMeals = usePlannedMealRepository()
   const recipeRepository = useRecipeRepository()
   const shopping = useShoppingRepository()
@@ -85,14 +93,18 @@ export function WeekPlanGenerator({
       phase: 'loading',
       plan: null,
       recipes: [],
+      rules: null,
       replace: false,
       weekStart: target,
     })
     try {
-      const [meals, recipes] = await Promise.all([
+      const [meals, recipes, rules] = await Promise.all([
         plannedMeals.listWeek(householdId, target, addDays(target, 6)),
         recipeRepository.list(householdId),
+        loadRules(householdId),
       ])
+      if (!rules)
+        throw new Error('Household food preferences could not be checked. Close and try again.')
       const activeRecipes = recipes.filter((recipe) => !recipe.archivedAt)
       const full =
         new Set(meals.filter((meal) => meal.mealType === 'dinner').map((meal) => meal.mealDate))
@@ -103,17 +115,27 @@ export function WeekPlanGenerator({
         phase: full ? 'choice' : 'review',
         plan: full
           ? null
-          : proposeWeekMeals({ meals, recipes: activeRecipes, replace: false, weekStart: target }),
+          : proposeWeekMeals({
+              meals,
+              recipes: activeRecipes,
+              replace: false,
+              weekStart: target,
+              rules,
+            }),
         recipes: activeRecipes,
+        rules,
         replace: false,
         weekStart: target,
       })
-    } catch {
+    } catch (error) {
       setState((current) =>
         current
           ? {
               ...current,
-              error: 'Cooksmith could not prepare this week. Close and try again.',
+              error:
+                error instanceof Error && error.message.startsWith('Household food preferences')
+                  ? error.message
+                  : 'Cooksmith could not prepare this week. Close and try again.',
               phase: 'review',
             }
           : current,
@@ -131,6 +153,7 @@ export function WeekPlanGenerator({
           meals: current.meals,
           recipes: current.recipes,
           replace: true,
+          rules: current.rules,
           weekStart: current.weekStart,
         }),
         replace: true,
@@ -148,7 +171,9 @@ export function WeekPlanGenerator({
         plan: {
           ...current.plan,
           proposals: current.plan.proposals.map((proposal) =>
-            proposal.mealDate === mealDate ? { ...proposal, recipe } : proposal,
+            proposal.mealDate === mealDate
+              ? { ...proposal, recipe, manuallySelected: true }
+              : proposal,
           ),
         },
       }
@@ -160,14 +185,23 @@ export function WeekPlanGenerator({
       if (!current?.plan) return current
       const proposal = current.plan.proposals.find((candidate) => candidate.mealDate === mealDate)
       if (!proposal) return current
-      const recipe = randomReplacementRecipe(current.recipes, proposal.recipe.id)
-      if (!recipe) return current
+      const recipe = randomReplacementRecipe(
+        current.recipes,
+        proposal.recipe.id,
+        Math.random,
+        current.rules,
+      )
+      if (!recipe)
+        return { ...current, error: 'No other recipe passed the household ingredient filter.' }
       return {
         ...current,
+        error: null,
         plan: {
           ...current.plan,
           proposals: current.plan.proposals.map((candidate) =>
-            candidate.mealDate === mealDate ? { ...candidate, recipe } : candidate,
+            candidate.mealDate === mealDate
+              ? { ...candidate, recipe, manuallySelected: false }
+              : candidate,
           ),
         },
       }
@@ -186,8 +220,18 @@ export function WeekPlanGenerator({
         plan: {
           ...current.plan,
           proposals: current.plan.proposals.map((proposal) => {
-            if (proposal.mealDate === sourceDate) return { ...proposal, recipe: target.recipe }
-            if (proposal.mealDate === targetDate) return { ...proposal, recipe: source.recipe }
+            if (proposal.mealDate === sourceDate)
+              return {
+                ...proposal,
+                recipe: target.recipe,
+                manuallySelected: target.manuallySelected,
+              }
+            if (proposal.mealDate === targetDate)
+              return {
+                ...proposal,
+                recipe: source.recipe,
+                manuallySelected: source.manuallySelected,
+              }
             return proposal
           }),
         },
@@ -276,6 +320,33 @@ export function WeekPlanGenerator({
     setApplying(true)
     setState((current) => (current ? { ...current, error: null } : current))
     try {
+      const [latestRules, latestRecipes] = await Promise.all([
+        loadRules(householdId),
+        recipeRepository.list(householdId),
+      ])
+      if (!latestRules)
+        throw new Error('Household food preferences could not be checked. Try again before saving.')
+      const warnings = state.plan.proposals.flatMap(({ recipe, manuallySelected }) => {
+        const latest = latestRecipes.find(
+          (candidate) =>
+            candidate.id === recipe.id &&
+            recipeSourceForPlan(candidate) === recipeSourceForPlan(recipe),
+        )
+        if (!latest || latest.archivedAt || latest.updatedAt !== recipe.updatedAt)
+          throw new Error('A recipe has changed. Close and generate the week again.')
+        const warning = recipeFoodWarning(checkRecipeFood(latest, latestRules))
+        if (!warning) return []
+        if (!manuallySelected)
+          throw new Error(
+            'Household food preferences have changed. Close and generate the week again.',
+          )
+        return [recipe.name + ': ' + warning]
+      })
+      if (
+        warnings.length &&
+        !window.confirm(warnings.join('\n') + '\n\nSave these manually selected recipes?')
+      )
+        return
       let currentMeals = await plannedMeals.listWeek(
         householdId,
         state.weekStart,
@@ -490,11 +561,22 @@ export function WeekPlanGenerator({
                 </section>
               ) : null}
 
+              {state.plan?.proposals.some(
+                ({ recipe }) => checkRecipeFood(recipe, state.rules).kind !== 'no-match',
+              ) ? (
+                <p role="status">
+                  A manually chosen recipe has an ingredient warning or hasn’t been checked. Review
+                  it before saving.
+                </p>
+              ) : null}
               {state.plan?.unfilledDates.length ? (
                 <p>
                   No permitted recipe is available for{' '}
                   {state.plan.unfilledDates.map(formatDisplayDate).join(', ')}. Those days will stay
-                  empty.
+                  empty.{' '}
+                  {state.rules && (state.rules.allergies.length || state.rules.dietary.length)
+                    ? 'The ingredient filter excludes recorded conflicts and leaves unchecked recipes out of allergy-aware suggestions.'
+                    : null}
                 </p>
               ) : null}
               {!state.plan && !state.error ? <p>Cooksmith could not prepare a proposal.</p> : null}
