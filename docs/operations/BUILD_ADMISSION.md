@@ -1,14 +1,36 @@
 # Build admission and recovery
 
-Ordinary new builds and scheduled pickup must reserve work before branching or editing.
-They remain frozen. The manual exceptions are the explicitly supervised
-existing-PR repair policy and the single CS-79 local preparation proposal below,
-each effective only after its required human acceptance and merge. Neither uses
-or claims atomic admission.
+Owner-assigned work uses the normal reviewed branch and PR workflow below.
+Automated pickup and the atomic admission command remain frozen. The historical
+repair and recovery policies remain as evidence; they do not restrict new work
+assigned directly by the owner under the manual workflow.
 The atomic protocol protects cooperative builders; it cannot prevent a person or
 old scheduler from bypassing it. Before activating ordinary/atomic pickup, pause
 old runs and reconcile all existing workers. The supervised exception below
 explicitly accepts unresolved old-worker risk without activating pickup.
+
+## Owner-assigned manual builds
+
+Rach approved removing the new-branch freeze for work she assigns directly on
+11 December 2026. This policy takes effect only when the docs-only PR is reviewed
+and merged. It does not turn on the Routine or grant release authority.
+
+- Work on the named, approved scope, normally one implementation at a time.
+  Check current `main` and related branch and PR activity first. Use one scoped
+  branch from current `main` for new work and preserve existing work.
+- No admission reservation, claim receipt, credential bootstrap or proof that
+  every historical worker stopped is required for a directly assigned build.
+  If current evidence shows competing work or an applicable existing claim,
+  reconcile that conflict before editing; never clear or fabricate refs.
+- Keep the existing scope, dependency, test, review, CI and protected release
+  requirements. Direct assignment is not permission to merge, deploy, change
+  production data or work around a provider restriction.
+- Leave `engineering/build-recovery.json` frozen for automated admission.
+  Do not restart scheduled or parallel pickup, adopt historical work, modify
+  branch protections or change credentials as part of this decision.
+
+To roll back this policy, stop assigning new manual work and revert the reviewed
+documentation change. No scheduler, refs or application data need changing.
 
 ## Supervised serial existing-PR repair
 
@@ -376,7 +398,8 @@ merges, releases, scheduler activation, platform-permission bypasses or future
 bootstrap exceptions. The scheduler remains off. Existing release, review, tag
 protection, package and dependency gates remain in force.
 
-`engineering/build-recovery.json` freezes normal/manual/scheduled new admission.
+`engineering/build-recovery.json` freezes executable/atomic admission, including
+scheduled new admission. Owner-assigned manual work above does not use that command.
 The executable admission command stops even if that file is missing or malformed.
 The diagnostic selector also stops when it sees the freeze. Returning to normal
 or parallel operation requires a separate reviewed code change and positive

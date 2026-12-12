@@ -195,7 +195,7 @@ check is never picked up, and is reported as skipped with the specific reason.
 
 ### Selection and durable admission
 
-The [admission runbook](BUILD_ADMISSION.md) defines ordinary atomic admission, the bounded supervised existing-PR exception and the single CS-79 local preparation proposal, inactive until human acceptance and merge. None enables automated pickup; CS-79 publication requires separate authority.
+The [admission runbook](BUILD_ADMISSION.md#owner-assigned-manual-builds) permits directly assigned builds without atomic admission. The automated route below remains disabled.
 `admit-next-build.mjs` atomically creates a fixed-name GitHub ref lock, rereads
 claims, branches, open PRs and Jira readiness under that lock, then persists a
 story reservation before returning build permission. `select-next-ready-issue.mjs`
@@ -213,10 +213,8 @@ admission. Planned packages never qualify. No automatic expiry or cleanup runs.
 Selecting a story is not the same as implementing it. An engineering package
 being "ready to build" still requires an actual agentic coding session to
 follow the [Codex Builder Guide](../../engineering/CODEX_BUILDER_GUIDE.md):
-branch, implement, validate, open a PR, stop before merge. That requires a
-scheduled trigger that fires into a fresh session periodically, runs the
-selector, and if it returns a selection, proceeds exactly as if a human had
-said "Build CS-XX". Everything downstream is unchanged: the same PR
+branch, implement, validate, open a PR, stop before merge. The owner can start a named build directly. Scheduled pickup remains off.
+Everything downstream is unchanged: the same PR
 governance, the same required checks, the same human merge approval, the
 same protected production releases.
 
@@ -357,11 +355,9 @@ this marked Done":
   It is not a substitute for the hosted preview and manual verification steps
   already required by the Codex Builder Guide and Release Checklist.
 
-## Temporary legacy recovery freeze
+## Automated pickup remains frozen
 
-Normal new admission is frozen by `engineering/build-recovery.json`. The [supervised serial existing-PR repair policy](BUILD_ADMISSION.md#supervised-serial-existing-pr-repair)
-permits one explicitly selected manual repair with acknowledged unresolved old-worker
-risk. The stronger atomic recovery route remains available when its prerequisites
-are met. Neither route enables ordinary, scheduled or parallel pickup.
-This supersedes normal pickup during recovery. Keep the scheduler off; this change
-does not activate it, adopt work, clear claims or grant merge/release permission.
+`engineering/build-recovery.json` keeps the automated admission command frozen.
+The [owner-assigned manual workflow](BUILD_ADMISSION.md#owner-assigned-manual-builds)
+does not restart the scheduler, adopt historical work, clear claims or grant
+merge or release permission.

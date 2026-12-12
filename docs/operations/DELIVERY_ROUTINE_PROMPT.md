@@ -90,8 +90,8 @@ route.
 
 1. Read `docs/operations/BUILD_ADMISSION.md`. Use a separate clean checkout of
    current remote main (Phase A may have left package work in its own worktree).
-   Every scheduled and ordinary new-story builder must use this admission protocol.
-   The supervised existing-PR repair exception is never invoked by this Routine.
+   Every build started by this Routine must use this admission protocol. Manual
+   owner assignments and supervised repairs are never invoked by this Routine.
 2. Run `node scripts/engineering/admit-next-build.mjs` with the approved GitHub
    and Jira credentials supplied securely by the runner. The single configured
    `COOKSMITH_MAX_PARALLEL_BUILDS` value may be 1, 2 or 3 (default 3).

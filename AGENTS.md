@@ -26,7 +26,7 @@ Cooksmith quietly removes the invisible work of feeding a household. Apply the P
 
 ## Repository workflow
 
-- During the temporary MVP workflow, create one scoped feature branch from the latest accepted `main` commit and target its pull request to `main`.
+- For [owner-assigned manual work](docs/operations/BUILD_ADMISSION.md#owner-assigned-manual-builds), create one scoped feature branch from the latest accepted `main` commit and target its pull request to `main`. No admission claim is required. Automated pickup stays off.
 - An explicitly authorised existing-PR repair may instead use its exact existing head under [supervised serial repair](docs/operations/BUILD_ADMISSION.md#supervised-serial-existing-pr-repair). This exception does not enable ordinary or scheduled pickup.
 - After its human acceptance and merge, the [single CS-79 local preparation policy](docs/operations/BUILD_ADMISSION.md#single-cs-79-quantity-correction-local-preparation) permits only its separately selected correction branch from verified main. It does not authorise publication or automated pickup.
 - Never work directly on `main`. The retained `v2` branch is historical and is not the active integration target.
