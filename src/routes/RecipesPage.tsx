@@ -1,3 +1,5 @@
+import { usePlanningFoodRules } from '../app/households/usePlanningFoodRules'
+import { checkRecipeFood, recipeFoodWarning } from '../domain/meal-plans/planningFoodRules'
 import { MeasurementSelect } from '../components/ui/MeasurementSelect'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -173,6 +175,7 @@ function HouseholdRecipesPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const loadRules = usePlanningFoodRules()
   const [quickAddRecipeId, setQuickAddRecipeId] = useState<string | null>(null)
   const [quickAddStatus, setQuickAddStatus] = useState<string | null>(null)
 
@@ -454,6 +457,8 @@ function HouseholdRecipesPage() {
     setQuickAddStatus(null)
     setError(null)
     try {
+      const warning = recipeFoodWarning(checkRecipeFood(recipe, await loadRules(householdId)))
+      if (warning && !window.confirm(warning + '\n\nAdd this dinner?')) return
       const today = new Date()
       const searchStart = toLocalIsoDate(today, state.profile?.timezone)
       const searchEnd = addDays(searchStart, quickAddSearchWindowDays - 1)

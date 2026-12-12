@@ -1,3 +1,5 @@
+import { usePlanningFoodRules } from '../app/households/usePlanningFoodRules'
+import { checkRecipeFood, recipeFoodWarning } from '../domain/meal-plans/planningFoodRules'
 import { MealCompletionAction } from './meal-plans/MealCompletionAction'
 import { useFreezerRepository } from '../app/freezer/freezerContext'
 import type { FreezerMeal } from '../domain/freezer/types'
@@ -107,6 +109,7 @@ export function PlanPage() {
 
 function HouseholdPlanPage() {
   const { state } = useOnboarding()
+  const loadRules = usePlanningFoodRules()
   const repository = usePlannedMealRepository()
   const recipeRepository = useRecipeRepository()
   const shoppingRepository = useShoppingRepository()
@@ -374,6 +377,17 @@ function HouseholdPlanPage() {
     setSaving(true)
     setFormError(null)
     try {
+      if (input.recipeId && !selectedFreezer) {
+        const chosen = recipes.find(
+          (recipe) =>
+            recipe.id === input.recipeId && recipeSourceForPlan(recipe) === input.recipeSource,
+        )
+        const rules = await loadRules(householdId)
+        const warning = recipeFoodWarning(
+          chosen ? checkRecipeFood(chosen, rules) : { kind: 'unchecked' },
+        )
+        if (warning && !window.confirm(warning + '\n\nSave this dinner?')) return
+      }
       let saved: PlannedMeal
       if (selectedFreezer && freezerRepository) {
         if (
@@ -488,13 +502,22 @@ function HouseholdPlanPage() {
   async function replaceMeal(meal: PlannedMeal) {
     if (meal.freezerMealId) return
     if (!householdId || replacingMealId) return
-    const recipe = randomReplacementRecipe(activeRecipes, meal.recipeId)
-    if (!recipe) {
-      setError('Add another recipe before replacing this dinner.')
-      return
-    }
     setReplacingMealId(meal.id)
     try {
+      const rules = await loadRules(householdId)
+      if (!rules)
+        throw new Error(
+          'Household food preferences could not be checked. Try again before replacing this dinner.',
+        )
+      const recipe = randomReplacementRecipe(activeRecipes, meal.recipeId, Math.random, rules)
+      if (!recipe) {
+        setError(
+          rules.allergies.length || rules.dietary.length
+            ? 'No other recipe passed the household ingredient filter.'
+            : 'Add another recipe before replacing this dinner.',
+        )
+        return
+      }
       const saved = await repository.update(meal.id, {
         mealDate: meal.mealDate,
         mealType: 'dinner',

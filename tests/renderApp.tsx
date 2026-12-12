@@ -1,3 +1,5 @@
+import type { HouseholdPreferencesRepository } from '../src/application/households/householdPreferencesRepository'
+import { EMPTY_HOUSEHOLD_PREFERENCE_PROFILE } from '../src/domain/households/preferences'
 import type { FreezerRepository } from '../src/application/freezer/freezerRepository'
 import { render } from '@testing-library/react'
 import { RouterProvider } from 'react-router-dom'
@@ -294,6 +296,10 @@ export function renderApp(
   weeklyPreparationRepository?: WeeklyPreparationRepository,
   weeklyPreparationAdminRepository?: WeeklyPreparationAdminRepository,
   freezerRepository?: FreezerRepository,
+  householdPreferencesRepository: HouseholdPreferencesRepository = {
+    load: async () => EMPTY_HOUSEHOLD_PREFERENCE_PROFILE,
+    save: async (_householdId, profile) => profile,
+  },
 ) {
   const router = createTestRouter([path])
 
@@ -307,6 +313,7 @@ export function renderApp(
           initialAuthState={initialAuthState}
           onboardingRepository={onboardingRepository}
           householdPeopleRepository={householdPeopleRepository}
+          householdPreferencesRepository={householdPreferencesRepository}
           pantryRepository={pantryRepository}
           freezerRepository={freezerRepository}
           recipeRepository={recipeRepository}

@@ -1,3 +1,4 @@
+import { checkRecipeFood, type PlanningFoodRules } from './planningFoodRules'
 import type { Recipe } from '../recipes/types'
 import type { PlannedMeal } from './types'
 import { weekDays } from './week'
@@ -5,6 +6,7 @@ import { weekDays } from './week'
 export interface WeekMealProposal {
   mealDate: string
   recipe: Recipe
+  manuallySelected?: boolean
 }
 
 export interface WeekPlanProposal {
@@ -27,8 +29,14 @@ export function randomReplacementRecipe(
   recipes: Recipe[],
   currentRecipeId: string | null,
   random: () => number = Math.random,
+  rules: PlanningFoodRules | null = { allergies: [], dietary: [] },
 ): Recipe | null {
-  const candidates = recipes.filter((recipe) => !recipe.archivedAt && recipe.id !== currentRecipeId)
+  const candidates = recipes.filter(
+    (recipe) =>
+      !recipe.archivedAt &&
+      recipe.id !== currentRecipeId &&
+      checkRecipeFood(recipe, rules).kind === 'no-match',
+  )
   if (candidates.length === 0) return null
   return candidates[Math.floor(random() * candidates.length)] ?? null
 }
@@ -39,12 +47,14 @@ export function proposeWeekMeals({
   replace,
   weekStart,
   random = Math.random,
+  rules = { allergies: [], dietary: [] },
 }: {
   meals: PlannedMeal[]
   recipes: Recipe[]
   replace: boolean
   weekStart: string
   random?: () => number
+  rules?: PlanningFoodRules | null
 }): WeekPlanProposal {
   const days = weekDays(weekStart)
   const dinners = meals.filter((meal) => meal.mealType === 'dinner' && days.includes(meal.mealDate))
@@ -59,7 +69,8 @@ export function proposeWeekMeals({
     replace ? [] : dinners.map((meal) => meal.recipeId).filter((id): id is string => Boolean(id)),
   )
   const candidates = shuffledRecipes(recipes, random).filter(
-    (recipe) => !existingRecipeIds.has(recipe.id),
+    (recipe) =>
+      !existingRecipeIds.has(recipe.id) && checkRecipeFood(recipe, rules).kind === 'no-match',
   )
   const proposals = targets.flatMap((mealDate, index) => {
     const recipe = candidates[index]
