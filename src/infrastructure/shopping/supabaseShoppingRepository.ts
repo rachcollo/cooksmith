@@ -20,6 +20,7 @@ import type { MeasurementSystem } from '../../domain/measurements/purchaseMeasur
 import type { PostgrestError } from '@supabase/supabase-js'
 
 import { buildPlanAdditions } from '../../domain/shopping/planGeneration'
+import { plannedShoppingPayload } from './plannedShoppingPayload'
 import type { ShoppingRepository } from '../../application/shopping/shoppingRepository'
 import type { ShoppingItem, ShoppingSourceQuantity } from '../../domain/shopping/types'
 import type { CooksmithSupabaseClient } from '../auth/supabaseAuthClient'
@@ -395,7 +396,7 @@ export function createSupabaseShoppingRepository(
           recipeSource: meal.recipe_id ? 'household' : 'imported',
           recipeVersion: recipe!.updatedAt,
           expected: existing,
-          inputs,
+          inputs: plannedShoppingPayload(inputs),
         })
       }
       if (batches.length) {
@@ -439,7 +440,7 @@ export function createSupabaseShoppingRepository(
       ).rpc('reconcile_planned_meal_shopping_v2', {
         target_household_id: householdId,
         target_planned_meal_id: plannedMealId,
-        ingredient_inputs: inputs,
+        ingredient_inputs: plannedShoppingPayload(inputs),
       })
       shoppingError(result.error)
     },
